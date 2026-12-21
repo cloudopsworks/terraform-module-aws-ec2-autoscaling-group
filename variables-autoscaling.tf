@@ -65,7 +65,7 @@ variable "name_prefix" {
 #     mode: "ec2"  # (Optional) AmazonCloudWatch-ManageAgent mode. Default: "ec2". Valid options include: "ec2", "onPremise", "auto".
 #     restart: "yes"  # (Optional) Restart/start the agent after configuration. Default: "yes". Valid options: "yes", "no".
 #     attach_managed_policies: true  # (Optional) Attach CloudWatchAgentServerPolicy when iam.create=true; AmazonSSMManagedInstanceCore is provided by iam.ssm_enabled by default and skipped here to avoid duplicate attachments. Default: true.
-#     target:  # (Optional) SSM association target override. Defaults to the CloudWatch Agent tag for ASG lifecycle targeting.
+#     target:  # (Optional) SSM association target override. Defaults to the CloudWatch Agent tag for ASG lifecycle targeting. The association always also requires tag:aws:autoscaling:groupName = this ASG name, so it never reaches instances outside this ASG.
 #       key: "tag:CloudWatchAgent"  # (Optional) SSM target key. Use "tag:<TagKey>" or "InstanceIds". Default: "tag:<workload_detection.tag_key>".
 #       values: ["enabled"]  # (Optional) SSM target values. Required when key is "InstanceIds"; otherwise defaults to [workload_detection.tag_value].
 #     schedule_expression: null  # (Optional) State Manager schedule expression, for example "rate(1 day)". Default: null.

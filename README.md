@@ -146,7 +146,7 @@ asg:
   #   installation_type: "Uninstall and reinstall" # (Optional) Package update mode. Default: "Uninstall and reinstall".
   #   mode: "ec2" # (Optional) AmazonCloudWatch-ManageAgent mode. Valid values include "ec2", "onPremise", and "auto". Default: "ec2".
   #   restart: "yes" # (Optional) Restart/start the agent after configuration. Valid values: "yes", "no". Default: "yes".
-  #   target:
+  #   target: # (Optional) SSM association target override. The association always also requires tag:aws:autoscaling:groupName = this ASG name (set by Auto Scaling on its instances), so these keys can only select instances of this ASG.
   #     key: "tag:CloudWatchAgent" # (Optional) SSM target key. Use "tag:<TagKey>" or "InstanceIds". Default: "tag:<workload_detection.tag_key>".
   #     values: ["enabled"] # (Optional) SSM target values. Required when key is "InstanceIds"; otherwise defaults to [workload_detection.tag_value].
   #   schedule_expression: null # (Optional) State Manager schedule expression, for example "rate(1 day)". Default: null.
@@ -308,6 +308,13 @@ State Manager association (`<name>-cwagent`). On every instance, including
 ones launched by scale-out or instance refresh, the configure step only runs
 after the install step succeeds. The `onFailure` step control this relies on
 requires SSM Agent 3.0.502 or later.
+
+The association targets the CloudWatch Agent tag (`CloudWatchAgent=enabled` by
+default, or `asg.cloudwatch_agent.target`) **and** the
+`aws:autoscaling:groupName` tag that Auto Scaling sets on this group's
+instances. State Manager only targets a node that carries every tag key, so
+other ASGs or instances that share the CloudWatch Agent tag are never
+configured by this module's association.
 
 Traces and Application Signals are opt-in through `asg.cloudwatch_agent.traces`;
 nothing is pre-configured. Before enabling `application_signals`:
@@ -576,8 +583,8 @@ Available targets:
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | ~> 6.35 |
-| <a name="provider_tls"></a> [tls](#provider\_tls) | n/a |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.56.0 |
+| <a name="provider_tls"></a> [tls](#provider\_tls) | 4.3.0 |
 
 ## Modules
 

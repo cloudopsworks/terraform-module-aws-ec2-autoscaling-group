@@ -45,7 +45,7 @@ asg:
   #   installation_type: "Uninstall and reinstall" # (Optional) Package update mode. Default: "Uninstall and reinstall".
   #   mode: "ec2" # (Optional) AmazonCloudWatch-ManageAgent mode. Valid values include "ec2", "onPremise", and "auto". Default: "ec2".
   #   restart: "yes" # (Optional) Restart/start the agent after configuration. Valid values: "yes", "no". Default: "yes".
-  #   target:
+  #   target: # (Optional) SSM association target override. The association always also requires tag:aws:autoscaling:groupName = this ASG name (set by Auto Scaling on its instances), so these keys can only select instances of this ASG.
   #     key: "tag:CloudWatchAgent" # (Optional) SSM target key. Use "tag:<TagKey>" or "InstanceIds". Default: "tag:<workload_detection.tag_key>".
   #     values: ["enabled"] # (Optional) SSM target values. Required when key is "InstanceIds"; otherwise defaults to [workload_detection.tag_value].
   #   schedule_expression: null # (Optional) State Manager schedule expression, for example "rate(1 day)". Default: null.

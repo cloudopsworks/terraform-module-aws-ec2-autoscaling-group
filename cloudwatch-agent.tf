@@ -21,10 +21,21 @@ locals {
   cloudwatch_agent_tags                        = local.cloudwatch_agent_targeting_enabled ? { (local.cloudwatch_agent_target_tag_key) = local.cloudwatch_agent_target_tag_value } : {}
   cloudwatch_agent_target_key                  = coalesce(try(tostring(local.cloudwatch_agent_settings.target.key), null), "tag:${local.cloudwatch_agent_target_tag_key}")
   cloudwatch_agent_target_values               = length(try(local.cloudwatch_agent_settings.target.values, [])) > 0 ? local.cloudwatch_agent_settings.target.values : [local.cloudwatch_agent_target_tag_value]
-  cloudwatch_agent_config_parameter_name       = coalesce(try(tostring(local.cloudwatch_agent_settings.config_parameter_name), null), "AmazonCloudWatch-${local.name}-config")
-  cloudwatch_agent_create_config_parameter     = coalesce(try(tobool(local.cloudwatch_agent_settings.create_config_parameter), null), true)
-  cloudwatch_agent_custom_configuration        = try(local.cloudwatch_agent_settings.configuration, {})
-  cloudwatch_agent_append_default_config       = coalesce(try(tobool(local.cloudwatch_agent_settings.append_default_configuration), null), true)
+  # The CloudWatchAgent tag is shared by every ASG built from this module (and by console
+  # tag-based deployment), so on its own it matches other groups' instances. State Manager only
+  # targets a node that carries ALL the tag keys in the association, so the target is always
+  # narrowed by the tag AWS Auto Scaling sets on this group's instances. aws: tags are reserved
+  # and cannot be set by users, so nothing outside this ASG can match. The ASG tag is merged
+  # last, so a target override on the same key cannot widen it.
+  cloudwatch_agent_asg_target_key = "tag:aws:autoscaling:groupName"
+  cloudwatch_agent_association_targets = merge(
+    { (local.cloudwatch_agent_target_key) = local.cloudwatch_agent_target_values },
+    try(var.asg.create, true) ? { (local.cloudwatch_agent_asg_target_key) = [aws_autoscaling_group.this[0].name] } : {}
+  )
+  cloudwatch_agent_config_parameter_name   = coalesce(try(tostring(local.cloudwatch_agent_settings.config_parameter_name), null), "AmazonCloudWatch-${local.name}-config")
+  cloudwatch_agent_create_config_parameter = coalesce(try(tobool(local.cloudwatch_agent_settings.create_config_parameter), null), true)
+  cloudwatch_agent_custom_configuration    = try(local.cloudwatch_agent_settings.configuration, {})
+  cloudwatch_agent_append_default_config   = coalesce(try(tobool(local.cloudwatch_agent_settings.append_default_configuration), null), true)
 
   # Trace receivers are opt-in and write only the keys the operator sets, so the agent keeps its
   # own defaults (OTLP 127.0.0.1:4317/4318, X-Ray 127.0.0.1:2000, Application Signals 4315/4316).
@@ -248,17 +259,12 @@ resource "aws_ssm_association" "cloudwatch_agent" {
   wait_for_success_timeout_seconds = try(local.cloudwatch_agent_settings.wait_for_success_timeout_seconds, null)
   tags                             = local.all_tags
 
-  targets {
-    key    = local.cloudwatch_agent_target_key
-    values = local.cloudwatch_agent_target_values
-  }
-
-  # SSM ANDs multiple targets, so this scopes the association to this ASG's instances only
-  # (Name tag is propagated from the launch template) even when a user-specified target key/value
-  # matches instances from other ASGs.
-  targets {
-    key    = "tag:Name"
-    values = [local.name]
+  dynamic "targets" {
+    for_each = local.cloudwatch_agent_association_targets
+    content {
+      key    = targets.key
+      values = targets.value
+    }
   }
 
   depends_on = [
