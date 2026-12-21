@@ -79,6 +79,7 @@ output "cloudwatch_agent" {
     attached_managed_policy_arns    = local.cloudwatch_agent_attached_managed_policy_arns
     ssm_association_target_key      = local.cloudwatch_agent_target_key
     ssm_association_target_values   = local.cloudwatch_agent_target_values
+    ssm_association_targets         = local.cloudwatch_agent_ssm_enabled ? local.cloudwatch_agent_association_targets : {}
     configure_parameter_policy_name = try(aws_iam_role_policy.cloudwatch_agent_parameter[0].name, "")
     application_signals_enabled     = local.cloudwatch_agent_application_signals_enabled
     traces_policy_name              = try(aws_iam_role_policy.cloudwatch_agent_traces[0].name, "")
